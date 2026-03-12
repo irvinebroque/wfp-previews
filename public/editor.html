@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>WFP Previews — Editor</title>
+	<style>
+		* { margin: 0; padding: 0; box-sizing: border-box; }
+		html, body { height: 100%; overflow: hidden; }
+		body {
+			font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+			background: #0a0a0a;
+			color: #e0e0e0;
+			display: flex;
+			flex-direction: column;
+		}
+
+		/* Top bar */
+		.topbar {
+			display: flex;
+			align-items: center;
+			padding: 0 1rem;
+			height: 40px;
+			background: #1a1a1a;
+			border-bottom: 1px solid #333;
+			gap: 0.75rem;
+			flex-shrink: 0;
+		}
+		.topbar .logo { font-weight: 700; font-size: 0.85rem; color: #f48120; }
+		.topbar .user { margin-left: auto; color: #888; font-size: 0.8rem; }
+		.topbar button {
+			padding: 0.3rem 0.75rem;
+			border: 1px solid #444;
+			border-radius: 4px;
+			background: #222;
+			color: #e0e0e0;
+			font-size: 0.75rem;
+			cursor: pointer;
+		}
+		.topbar button:hover { background: #333; }
+		.topbar button.primary { background: #f48120; border-color: #f48120; color: #fff; }
+		.topbar button.primary:hover { background: #e0741c; }
+
+		/* Main layout */
+		.main {
+			display: flex;
+			flex: 1;
+			overflow: hidden;
+		}
+
+		/* Sidebar */
+		.sidebar {
+			width: 200px;
+			background: #141414;
+			border-right: 1px solid #333;
+			display: flex;
+			flex-direction: column;
+			flex-shrink: 0;
+		}
+		.sidebar-header {
+			padding: 0.5rem 0.75rem;
+			font-size: 0.7rem;
+			color: #888;
+			text-transform: uppercase;
+			letter-spacing: 0.5px;
+			border-bottom: 1px solid #252525;
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+		}
+		.sidebar-header button {
+			margin-left: auto;
+			padding: 0.1rem 0.4rem;
+			border: 1px solid #444;
+			border-radius: 3px;
+			background: #222;
+			color: #aaa;
+			font-size: 0.65rem;
+			cursor: pointer;
+		}
+		.file-list {
+			flex: 1;
+			overflow-y: auto;
+			padding: 0.25rem 0;
+		}
+		.file-item {
+			padding: 0.35rem 0.75rem;
+			font-size: 0.8rem;
+			cursor: pointer;
+			display: flex;
+			align-items: center;
+			gap: 0.4rem;
+		}
+		.file-item:hover { background: #1e1e1e; }
+		.file-item.active { background: #252525; color: #f48120; }
+		.file-item .icon { color: #888; font-size: 0.7rem; font-weight: 600; }
+		.file-item.asset { opacity: 0.85; }
+
+		/* Editor pane */
+		.editor-pane {
+			flex: 1;
+			display: flex;
+			flex-direction: column;
+			min-width: 0;
+		}
+		.editor-tabs {
+			display: flex;
+			background: #1a1a1a;
+			border-bottom: 1px solid #333;
+			height: 32px;
+			flex-shrink: 0;
+		}
+		.editor-tab {
+			padding: 0 1rem;
+			display: flex;
+			align-items: center;
+			font-size: 0.75rem;
+			color: #888;
+			cursor: pointer;
+			border-right: 1px solid #333;
+		}
+		.editor-tab.active { color: #e0e0e0; background: #0a0a0a; }
+		#editor-container { flex: 1; }
+
+		/* Preview pane */
+		.preview-pane {
+			width: 45%;
+			display: flex;
+			flex-direction: column;
+			border-left: 1px solid #333;
+			flex-shrink: 0;
+		}
+		.preview-header {
+			padding: 0 0.75rem;
+			height: 32px;
+			display: flex;
+			align-items: center;
+			background: #1a1a1a;
+			border-bottom: 1px solid #333;
+			font-size: 0.75rem;
+			color: #888;
+			gap: 0.5rem;
+		}
+		.preview-header .url {
+			flex: 1;
+			background: #111;
+			border: 1px solid #333;
+			border-radius: 3px;
+			padding: 0.2rem 0.5rem;
+			color: #ccc;
+			font-family: monospace;
+			font-size: 0.7rem;
+			outline: none;
+		}
+		.preview-header .url:focus { border-color: #f48120; }
+		.preview-header button {
+			padding: 0.15rem 0.5rem;
+			border: 1px solid #444;
+			border-radius: 3px;
+			background: #222;
+			color: #aaa;
+			font-size: 0.65rem;
+			cursor: pointer;
+		}
+		#preview-frame {
+			flex: 1;
+			border: none;
+			background: #fff;
+		}
+
+		/* Status bar */
+		.statusbar {
+			height: 24px;
+			background: #1a1a1a;
+			border-top: 1px solid #333;
+			display: flex;
+			align-items: center;
+			padding: 0 0.75rem;
+			font-size: 0.7rem;
+			color: #666;
+			flex-shrink: 0;
+			gap: 1rem;
+		}
+		.statusbar .status-dot {
+			width: 6px;
+			height: 6px;
+			border-radius: 50%;
+			display: inline-block;
+		}
+		.status-dot.green { background: #4ade80; }
+		.status-dot.yellow { background: #facc15; }
+		.status-dot.red { background: #f87171; }
+
+		/* Deploy modal */
+		.modal-overlay {
+			display: none;
+			position: fixed;
+			inset: 0;
+			background: rgba(0,0,0,0.6);
+			z-index: 100;
+			align-items: center;
+			justify-content: center;
+		}
+		.modal-overlay.visible { display: flex; }
+		.modal {
+			background: #1a1a1a;
+			border: 1px solid #333;
+			border-radius: 8px;
+			padding: 1.5rem;
+			width: 400px;
+		}
+		.modal h2 { font-size: 1rem; margin-bottom: 1rem; }
+		.modal label { display: block; font-size: 0.8rem; color: #aaa; margin-bottom: 0.25rem; }
+		.modal input {
+			width: 100%;
+			padding: 0.4rem 0.6rem;
+			background: #111;
+			border: 1px solid #333;
+			border-radius: 4px;
+			color: #e0e0e0;
+			font-size: 0.85rem;
+			margin-bottom: 0.75rem;
+		}
+		.modal .actions { display: flex; gap: 0.5rem; justify-content: flex-end; }
+		.modal button {
+			padding: 0.4rem 1rem;
+			border-radius: 4px;
+			border: 1px solid #444;
+			background: #222;
+			color: #e0e0e0;
+			font-size: 0.8rem;
+			cursor: pointer;
+		}
+		.modal button.primary { background: #f48120; border-color: #f48120; color: #fff; }
+		.modal .result { margin-top: 0.75rem; font-size: 0.8rem; }
+		.modal .result a { color: #f48120; }
+
+		/* New file modal */
+		.modal .checkbox-row {
+			display: flex;
+			align-items: center;
+			gap: 0.5rem;
+			margin-bottom: 0.75rem;
+			font-size: 0.8rem;
+		}
+	</style>
+</head>
+<body>
+	<!-- Top bar -->
+	<div class="topbar">
+		<span class="logo">WFP Previews</span>
+		<button id="btn-deploy" class="primary">Deploy</button>
+		<button id="btn-deploy-preview">Deploy Preview</button>
+		<span class="separator" style="width:1px;height:20px;background:#333;margin:0 0.25rem"></span>
+		<span class="access-mode-group" style="display:flex;align-items:center;gap:0.4rem">
+			<label for="access-mode" style="font-size:0.7rem;color:#888;white-space:nowrap">Preview access:</label>
+			<select id="access-mode" style="padding:0.2rem 0.4rem;background:#222;border:1px solid #444;border-radius:3px;color:#e0e0e0;font-size:0.7rem;cursor:pointer">
+				<option value="link_sharing">Link sharing</option>
+				<option value="authenticated">Authenticated only</option>
+			</select>
+		</span>
+		<span class="user" id="user-info"></span>
+		<button id="btn-logout">Logout</button>
+	</div>
+
+	<!-- Main layout -->
+	<div class="main">
+		<!-- Sidebar -->
+		<div class="sidebar">
+			<div class="sidebar-header">
+				Files
+				<button id="btn-new-file">+ New</button>
+			</div>
+			<div class="file-list" id="file-list"></div>
+		</div>
+
+		<!-- Editor -->
+		<div class="editor-pane">
+			<div class="editor-tabs" id="editor-tabs"></div>
+			<div id="editor-container"></div>
+		</div>
+
+		<!-- Preview -->
+		<div class="preview-pane">
+			<div class="preview-header">
+				<span>Preview</span>
+				<input type="text" class="url" id="preview-url" value="Loading..." spellcheck="false" />
+				<button id="btn-refresh-preview">Refresh</button>
+			</div>
+			<iframe id="preview-frame" sandbox="allow-scripts allow-forms"></iframe>
+		</div>
+	</div>
+
+	<!-- Status bar -->
+	<div class="statusbar">
+		<span><span class="status-dot green" id="status-dot"></span></span>
+		<span id="status-text">Ready</span>
+		<span id="build-status" style="margin-left:auto"></span>
+	</div>
+
+	<!-- Deploy Modal -->
+	<div class="modal-overlay" id="deploy-modal">
+		<div class="modal">
+			<h2 id="deploy-modal-title">Deploy</h2>
+			<label for="deploy-name">App Name</label>
+			<input type="text" id="deploy-name" placeholder="my-app" />
+			<div class="checkbox-row">
+				<input type="checkbox" id="deploy-as-preview" />
+				<label for="deploy-as-preview" style="margin-bottom:0">Deploy as preview</label>
+			</div>
+			<div class="actions">
+				<button id="deploy-cancel">Cancel</button>
+				<button id="deploy-confirm" class="primary">Deploy</button>
+			</div>
+			<div class="result" id="deploy-result"></div>
+		</div>
+	</div>
+
+	<!-- New File Modal -->
+	<div class="modal-overlay" id="new-file-modal">
+		<div class="modal">
+			<h2>New File</h2>
+			<label for="new-file-path">File Path</label>
+			<input type="text" id="new-file-path" placeholder="src/utils.ts" />
+			<div class="actions">
+				<button id="new-file-cancel">Cancel</button>
+				<button id="new-file-confirm" class="primary">Create</button>
+			</div>
+		</div>
+	</div>
+
+	<!-- Monaco Editor from CDN -->
+	<script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js" crossorigin="anonymous"></script>
+	<script src="/editor.js"></script>
+</body>
+</html>

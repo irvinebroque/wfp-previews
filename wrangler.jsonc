@@ -1,0 +1,61 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "wfp-previews",
+	"main": "src/index.ts",
+	"account_id": "6ca3fa16f4f94a6d565cdf361cab3b48",
+	"compatibility_date": "2026-03-10",
+	"compatibility_flags": ["nodejs_compat"],
+	"assets": {
+		"directory": "./public",
+		"run_worker_first": true,
+		"binding": "ASSETS"
+	},
+	"observability": {
+		"enabled": true
+	},
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "EDITOR_SESSION",
+				"class_name": "EditorSession"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1",
+			"new_sqlite_classes": ["EditorSession"]
+		}
+	],
+	"worker_loaders": [
+		{
+			"binding": "LOADER"
+		}
+	],
+	"dispatch_namespaces": [
+		{
+			"binding": "DISPATCHER",
+			"namespace": "wfp-previews-production"
+		}
+	],
+	"vars": {
+		"PREVIEW_DOMAIN": "preview.quadratono.com",
+		"APPS_DOMAIN": "apps.quadratono.com",
+		"APP_DOMAIN": "app.quadratono.com",
+		"PARENT_DOMAIN": "quadratono.com"
+	},
+	"routes": [
+		{
+			"pattern": "app.quadratono.com/*",
+			"zone_name": "quadratono.com"
+		},
+		{
+			"pattern": "*.preview.quadratono.com/*",
+			"zone_name": "quadratono.com"
+		},
+		{
+			"pattern": "*.apps.quadratono.com/*",
+			"zone_name": "quadratono.com"
+		}
+	]
+}
