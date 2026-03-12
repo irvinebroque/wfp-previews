@@ -290,21 +290,57 @@ async function loadFiles() {
 		// If both are empty, seed with a starter project
 		const assets = assetsData.assets || {};
 		if (Object.keys(files).length === 0 && Object.keys(assets).length === 0) {
+			// Worker that serves static assets via env.ASSETS
 			files = {
 				'src/index.js': [
 					'export default {',
-					'  async fetch(request) {',
-					'    return new Response("Hello from your preview worker!");',
+					'  async fetch(request, env) {',
+					'    return env.ASSETS.fetch(request);',
 					'  },',
 					'};',
 				].join('\n'),
 			};
-			// Save the starter files
-			await fetch('/api/project/files', {
-				method: 'PUT',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ files }),
-			});
+
+			// Starter index.html served as a static asset
+			const indexHtml = [
+				'<!DOCTYPE html>',
+				'<html lang="en">',
+				'<head>',
+				'  <meta charset="UTF-8" />',
+				'  <meta name="viewport" content="width=device-width, initial-scale=1.0" />',
+				'  <title>My App</title>',
+				'  <style>',
+				'    * { margin: 0; padding: 0; box-sizing: border-box; }',
+				'    body {',
+				'      font-family: system-ui, -apple-system, sans-serif;',
+				'      display: flex; align-items: center; justify-content: center;',
+				'      min-height: 100vh; background: #111; color: #eee;',
+				'    }',
+				'    h1 { font-size: 2rem; }',
+				'  </style>',
+				'</head>',
+				'<body>',
+				'  <h1>Hello, World!</h1>',
+				'</body>',
+				'</html>',
+			].join('\n');
+
+			// Save code files and the static asset in parallel
+			await Promise.all([
+				fetch('/api/project/files', {
+					method: 'PUT',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ files }),
+				}),
+				fetch('/api/project/asset-file', {
+					method: 'PUT',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ path: '/index.html', content: indexHtml }),
+				}),
+			]);
+
+			// Add the asset to the local file map
+			assets['/index.html'] = indexHtml;
 		}
 
 		// Merge assets into the unified file map

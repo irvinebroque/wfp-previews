@@ -1,20 +1,14 @@
 /**
- * Mock authentication module.
+ * Open authentication module.
  *
  * @remarks
- * Hardcoded credentials for development: `demo` / `demo`.
+ * Any non-empty username/password pair is accepted. Each unique username
+ * gets its own isolated session and project (Durable Object keyed by userId).
  * JWT tokens are signed via HMAC-SHA256 using the `JWT_SECRET` env var.
  * Auth JWTs carry `aud: "auth"`, preview session JWTs carry `aud: "preview"`.
  */
 
 import { encoder, constantTimeEqual } from "./utils";
-
-/** Map of username to password for mock authentication. */
-const MOCK_USERS: Record<string, string> = {
-	demo: "demo",
-	alice: "password123",
-	bob: "password456",
-};
 
 /** Cookie name used to store the JWT token. */
 const JWT_COOKIE = "wfp_token";
@@ -166,21 +160,20 @@ export async function verifyJwt(
 }
 
 /**
- * Checks whether the given credentials match a known mock user.
+ * Accepts any non-empty username/password pair.
  *
  * @remarks
- * This is a mock implementation for demonstration purposes.
- * Replace this with your own authentication strategy (e.g. OAuth, SSO, passkeys).
- * Uses constant-time comparison to prevent timing side-channel attacks.
+ * Every unique username maps to its own isolated project. There is no
+ * credential store — the password is only required to be non-empty so
+ * that the login form feels intentional. The username becomes the
+ * Durable Object key and the JWT `sub` claim.
  *
- * @param username - The username to check
- * @param password - The password to check
- * @returns `true` if the credentials are valid
+ * @param username - The username to use as the session identity
+ * @param password - Any non-empty string
+ * @returns `true` if both username and password are non-empty
  */
 export function authenticateCredentials(username: string, password: string): boolean {
-	const expected = MOCK_USERS[username];
-	if (expected === undefined) return false;
-	return constantTimeEqual(expected, password);
+	return username.length > 0 && password.length > 0;
 }
 
 /**
